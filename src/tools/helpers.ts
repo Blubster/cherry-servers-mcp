@@ -2,7 +2,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult, ToolAnnotations } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 import { CherryApiError, type CherryClient } from "../client.js";
-import type { CherryPlan } from "../types.js";
+import type { CherryIpAddress, CherryPlan, CherryServer, CherryServerRef } from "../types.js";
 
 export type ToolRegistrar = (server: McpServer, client: CherryClient) => void;
 
@@ -88,6 +88,116 @@ export function paginateItems<T>(
     has_more: offset + sliced.length < safeList.length,
     items: sliced,
   };
+}
+
+export const REDACTED_VALUE = "[REDACTED]";
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/**
+ * Compacts an embedded server object (such as `ip.assigned_to` or `ip.targeted_to`) into a
+ * minimal `{ id, hostname, name, state, href }` reference. This eliminates repetitive nested
+ * server payloads and guarantees embedded plaintext `password` fields are never leaked.
+ */
+function compactServerRef(value: unknown): unknown {
+  if (!isPlainObject(value)) {
+    return value;
+  }
+
+  const ref: CherryServerRef = {};
+  if (typeof value.id === "number") ref.id = value.id;
+  if (typeof value.hostname === "string") ref.hostname = value.hostname;
+  if (typeof value.name === "string") ref.name = value.name;
+  if (typeof value.state === "string") ref.state = value.state;
+  if (typeof value.href === "string") ref.href = value.href;
+
+  if (Object.keys(ref).length > 0) {
+    return ref;
+  }
+
+  const { password: _password, ...rest } = value;
+  return rest;
+}
+
+/**
+ * Shapes an IP address payload by compacting redundant embedded server objects in `assigned_to`
+ * and `targeted_to`, and recursively sanitizing nested `routed_to` IP objects.
+ */
+export function shapeIpAddressResponse(ip: CherryIpAddress, depth = 0): CherryIpAddress {
+  if (!isPlainObject(ip)) {
+    return ip;
+  }
+
+  const shaped: CherryIpAddress = { ...ip };
+
+  if (shaped.assigned_to !== undefined) {
+    shaped.assigned_to = compactServerRef(
+      shaped.assigned_to,
+    ) as CherryIpAddress["assigned_to"];
+  }
+
+  if (shaped.targeted_to !== undefined) {
+    shaped.targeted_to = compactServerRef(
+      shaped.targeted_to,
+    ) as CherryIpAddress["targeted_to"];
+  }
+
+  if (depth < 4 && isPlainObject(shaped.routed_to)) {
+    shaped.routed_to = shapeIpAddressResponse(shaped.routed_to as CherryIpAddress, depth + 1);
+  }
+
+  return shaped;
+}
+
+export interface ShapeServerOptions {
+  /**
+   * When true, preserves top-level plaintext `password` and bare-metal `bmc.password` fields
+   * if returned by the API. Nested server objects inside `ip_addresses` are always compacted.
+   * Defaults to false (non-empty password values are replaced with `"[REDACTED]"`).
+   */
+  includePassword?: boolean;
+}
+
+/**
+ * Sanitizes and compacts a server payload:
+ * - Redacts top-level plaintext `password` and bare-metal `bmc.password` by default
+ *   (unless `includePassword` is true).
+ * - Compacts redundant nested server objects in `ip_addresses[].assigned_to` and `targeted_to`.
+ */
+export function shapeServerResponse(
+  server: CherryServer,
+  options?: ShapeServerOptions,
+): CherryServer {
+  if (!isPlainObject(server)) {
+    return server;
+  }
+
+  const includePassword = options?.includePassword === true;
+  const shaped: CherryServer = { ...server };
+
+  if (!includePassword && typeof shaped.password === "string" && shaped.password.length > 0) {
+    shaped.password = REDACTED_VALUE;
+  }
+
+  if (
+    !includePassword &&
+    isPlainObject(shaped.bmc) &&
+    typeof shaped.bmc.password === "string" &&
+    shaped.bmc.password.length > 0
+  ) {
+    shaped.bmc = {
+      ...shaped.bmc,
+      password: REDACTED_VALUE,
+    };
+  }
+
+  if (Array.isArray(shaped.ip_addresses)) {
+    shaped.ip_addresses = shaped.ip_addresses.map((ip) => shapeIpAddressResponse(ip));
+  }
+
+  return shaped;
 }
 
 /**

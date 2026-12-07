@@ -23,8 +23,10 @@ Connect AI coding assistants and agents—such as **Antigravity**, **Claude Code
 - **Context-window efficiency:**
   - Pagination (`limit`/`offset`, default `25`, max `100`) on all list tools
   - Smart response compaction on `list-plans` (strips the bulky `softwares`/addons matrix and repeated BGP router arrays by default, reducing payload size by ~90%, with `include_softwares: true` opt-in)
+  - Automatic deduplication of redundant embedded server objects inside `ip_addresses[].assigned_to`, `targeted_to`, and `routed_to` across server and IP tools
 - **Safety & security first:**
   - Every tool declares MCP `annotations` (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`) so MCP clients prompt before billing or destructive operations
+  - Plaintext server `password` and bare-metal `bmc.password` fields returned by the Cherry Servers API are redacted (`[REDACTED]`) by default across server and IP tools, with an explicit opt-in `include_password: true` on `get-server`
   - API tokens are never logged and are automatically redacted from error messages
   - Per-token isolated client pooling in Streamable HTTP mode
 
@@ -144,7 +146,7 @@ Then configure your MCP client (e.g., Antigravity `mcp_config.json`):
 | Tool | Access | Description |
 | --- | --- | --- |
 | `list-servers` | Read-only | List servers in a project (filterable by `state` and `search`) |
-| `get-server` | Read-only | Get full server details and poll provisioning state |
+| `get-server` | Read-only | Get full server details and poll provisioning state (redacts `password` by default; pass `include_password: true` to reveal) |
 | `create-server` | Write (Billed) | Order a new bare-metal or cloud server (returns immediately; poll `get-server`) |
 | `update-server` | Write | Update hostname, display name, tags, or BGP setting |
 | `delete-server` | Destructive | Permanently terminate a server |
@@ -257,6 +259,7 @@ npm run check      # Run lint + typecheck + test
 
 ## Security Notes
 
+- Server `password` and bare-metal `bmc.password` fields returned by the Cherry Servers API are redacted (`[REDACTED]`) by default to avoid leaking credentials into LLM chat logs; only pass `include_password: true` to `get-server` when explicitly needed.
 - Treat your Cherry Servers API token as a root infrastructure credential—prefer environment variables or per-request headers over committing secrets to files.
 - Never bind the Streamable HTTP server directly to `0.0.0.0` on a public network without TLS termination (e.g., reverse proxy) and proper network/auth controls.
 - Bare-metal provisioning (`create-server`), floating IP orders (`create-ip`), OS rebuilds (`server-action` with `rebuild`), and deletions (`delete-server`, `delete-ip`) incur charges or destroy data. Ensure your MCP client requires confirmation for non-read-only tools.
