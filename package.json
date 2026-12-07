@@ -3,6 +3,14 @@
   "version": "0.1.0",
   "description": "Unofficial Model Context Protocol (MCP) server for the Cherry Servers bare-metal and cloud infrastructure API.",
   "license": "Apache-2.0",
+  "homepage": "https://github.com/Blubster/cherry-servers-mcp#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Blubster/cherry-servers-mcp.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Blubster/cherry-servers-mcp/issues"
+  },
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",

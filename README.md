@@ -38,8 +38,8 @@ Connect AI coding assistants and agents—such as **Antigravity**, **Claude Code
 ## Installation
 
 ```bash
-git clone <your-repo-url>
-cd cherry_server_mcp
+git clone https://github.com/Blubster/cherry-servers-mcp.git
+cd cherry-servers-mcp
 npm install
 npm run build
 ```
@@ -59,7 +59,7 @@ Your MCP client spawns the server automatically and passes your API token via `C
   "mcpServers": {
     "cherry-servers": {
       "command": "node",
-      "args": ["/absolute/path/to/cherry_server_mcp/dist/stdio.js"],
+      "args": ["/absolute/path/to/cherry-servers-mcp/dist/stdio.js"],
       "env": {
         "CHERRY_AUTH_TOKEN": "your-cherry-servers-api-token"
       }
@@ -79,7 +79,7 @@ Use the exact same `mcpServers` JSON block shown above.
 ```bash
 claude mcp add cherry-servers \
   -e CHERRY_AUTH_TOKEN=your-cherry-servers-api-token \
-  -- node /absolute/path/to/cherry_server_mcp/dist/stdio.js
+  -- node /absolute/path/to/cherry-servers-mcp/dist/stdio.js
 ```
 
 ---
