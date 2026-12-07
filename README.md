@@ -169,6 +169,25 @@ Then configure your MCP client (e.g., Antigravity `mcp_config.json`):
 
 ---
 
+## Test & Verification Matrix
+
+Summary of what has been verified for **`v0.2.0`** via automated tests (`npm test`) and live end-to-end runs against the Cherry Servers v1 API:
+
+| Area | Automated Tests | Live API Verified | Notes |
+| --- | --- | --- | --- |
+| **Teams** (`list-teams`, `get-team`) | Yes | Yes | Verified account listing, credit, and billing retrieval |
+| **Projects** (`list-projects`, `get-project`, `create-project`, `delete-project`) | Yes | Yes | Full create → get → delete lifecycle verified live |
+| **Discovery** (`list-regions`, `list-plans`, `list-images`) | Yes | Yes | Verified compaction, `type: "vps"`, `in_stock_only`, `spot_only`, and OS image lookup |
+| **Servers** (`list-servers`, `get-server`, `create-server`, `update-server`, `delete-server`) | Yes | Yes | Full Cloud VPS (`B1-1-1gb-20s-shared`, Ubuntu 24.04) provision → update → terminate lifecycle verified live |
+| **Server Actions** (`server-action`) | Yes | Partial | `reboot` verified live; `rebuild` validation & payload verified via unit tests; `power-on`, `power-off`, `enter-rescue-mode`, `exit-rescue-mode`, `reset-bmc-password`, and `create-console-access` follow documented v1 action payloads |
+| **SSH Keys** (`list-ssh-keys`, `get-ssh-key`, `create-ssh-key`, `delete-ssh-key`) | Yes | Yes | Full create → get → delete lifecycle verified live |
+| **IP Addresses** (`list-ips`, `get-ip`, `create-ip`, `update-ip`, `delete-ip`) | Yes | Yes | Full floating IP create → get → list (`type: "floating-ip"`) → update tags → delete lifecycle verified live |
+| **REST Client** (auth, 4 req/s rate limit, `429` retry, `POST` non-retry, token redaction) | Yes | Yes (auth & live traffic) | Retry/rate-limit/redaction behaviors verified in [tests/client.test.ts](tests/client.test.ts) |
+| **Stdio Transport** (`dist/stdio.js`) | Yes (smoke) | Yes | Verified live via Antigravity MCP client |
+| **Streamable HTTP Transport** (`dist/http.js`) | Yes | Localhost integration | Verified `/health`, `401`/`404`/`405`, and per-request Bearer auth in [tests/http.test.ts](tests/http.test.ts) |
+
+---
+
 ## Architecture & Extending the Server
 
 ```text
