@@ -309,6 +309,10 @@ export class CherryClient {
     );
   }
 
+  deleteProject(projectId: number | string): Promise<void> {
+    return this.request<void>("DELETE", `/projects/${encodeURIComponent(String(projectId))}`);
+  }
+
   // --- Discovery (Regions, Plans, Images) ---
   listRegions(query?: QueryParams): Promise<CherryRegion[]> {
     return this.request<CherryRegion[]>("GET", "/regions", { query });

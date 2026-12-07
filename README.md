@@ -12,7 +12,7 @@ Connect AI coding assistants and agents—such as **Antigravity**, **Claude Code
 
 ## Highlights
 
-- **23 core tools** covering teams, projects, catalog discovery (regions, plans, OS images), servers, SSH keys, and IP addresses
+- **24 core tools** covering teams, projects, catalog discovery (regions, plans, OS images), servers, SSH keys, and IP addresses
 - **Dual transports out of the box:**
   - **Stdio (`dist/stdio.js`)** for local MCP clients (zero daemon management)
   - **Streamable HTTP (`dist/http.js`)** for local HTTP or multi-tenant remote deployments (`POST /mcp` + `GET /health`)
@@ -131,6 +131,7 @@ Then configure your MCP client (e.g., Antigravity `mcp_config.json`):
 | `list-projects` | Read-only | List projects in a team (obtain a `project_id` for servers/IPs) |
 | `get-project` | Read-only | Get details of a specific project |
 | `create-project` | Write | Create a new project in a team (optionally with Local BGP) |
+| `delete-project` | Destructive | Permanently delete a project |
 
 ### Catalog Discovery
 | Tool | Access | Description |

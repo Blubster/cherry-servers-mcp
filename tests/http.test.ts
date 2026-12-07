@@ -103,7 +103,7 @@ describe("Cherry Servers Streamable HTTP Server", () => {
     });
 
     const { tools } = await mcpClient.listTools();
-    expect(tools).toHaveLength(23);
+    expect(tools).toHaveLength(24);
 
     const result = await mcpClient.callTool({
       name: "list-teams",

@@ -49,7 +49,7 @@ describe("Cherry Servers MCP Server", () => {
     }
   });
 
-  it("registers all 23 v1 tools with appropriate titles and MCP annotations", async () => {
+  it("registers all 24 v1 tools with appropriate titles and MCP annotations", async () => {
     const fetchMock = vi.fn<typeof fetch>();
     const pair = await setupConnectedPair(fetchMock);
     cleanups.push(pair.close);
@@ -63,6 +63,7 @@ describe("Cherry Servers MCP Server", () => {
       "create-server",
       "create-ssh-key",
       "delete-ip",
+      "delete-project",
       "delete-server",
       "delete-ssh-key",
       "get-ip",
@@ -135,11 +136,12 @@ describe("Cherry Servers MCP Server", () => {
     const pair = await setupConnectedPair(fetchMock);
     cleanups.push(pair.close);
 
-    // Default compact mode + filtering
+    // Default compact mode + filtering (must NOT send scalar `type=` query param)
     const compact = await pair.mcpClient.callTool({
       name: "list-plans",
       arguments: {
         team_id: 123,
+        type: "baremetal",
         region: "lt-siauliai",
         category: "lightweight",
         in_stock_only: true,
@@ -155,7 +157,9 @@ describe("Cherry Servers MCP Server", () => {
     expect(items[0].softwares).toBeUndefined();
     const firstRegion = (items[0].available_regions as Array<Record<string, unknown>>)[0];
     expect(firstRegion.bgp).toBeUndefined();
-    expect(fetchMock.mock.calls[0][0]).toContain("/teams/123/plans");
+    expect(fetchMock.mock.calls[0][0]).toBe(
+      "https://api.cherryservers.com/v1/teams/123/plans",
+    );
 
     // Opt-in include_softwares mode
     const verbose = await pair.mcpClient.callTool({
@@ -325,5 +329,24 @@ describe("Cherry Servers MCP Server", () => {
     const errPayload = parseToolJson(notFound);
     expect(errPayload.status).toBe(404);
     expect(errPayload.error).toContain("IP address not found");
+  });
+
+  it("deletes a project via DELETE /v1/projects/{projectId}", async () => {
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+    const pair = await setupConnectedPair(fetchMock);
+    cleanups.push(pair.close);
+
+    const res = await pair.mcpClient.callTool({
+      name: "delete-project",
+      arguments: { project_id: 308744 },
+    });
+    expect(res.isError).toBeFalsy();
+    expect(parseToolJson(res).deleted).toBe(true);
+    expect(fetchMock.mock.calls[0][0]).toBe(
+      "https://api.cherryservers.com/v1/projects/308744",
+    );
+    expect(fetchMock.mock.calls[0][1]?.method).toBe("DELETE");
   });
 });

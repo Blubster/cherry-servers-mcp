@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { CherryClient } from "../client.js";
 import {
   CREATE_ANNOTATIONS,
+  DESTRUCTIVE_ANNOTATIONS,
   fieldsParam,
   paginateItems,
   paginationParams,
@@ -61,5 +62,27 @@ export function registerProjectTools(server: McpServer, client: CherryClient): v
     },
     async ({ team_id, name, bgp }) =>
       runTool(() => client.createProject(team_id, { name, bgp })),
+  );
+
+  server.registerTool(
+    "delete-project",
+    {
+      title: "Delete Project",
+      description:
+        "Permanently delete a Cherry Servers project. WARNING: Irreversible — any active services and memberships in the project will be terminated.",
+      inputSchema: {
+        project_id: resourceIdSchema.describe("Project ID to permanently delete."),
+      },
+      annotations: DESTRUCTIVE_ANNOTATIONS,
+    },
+    async ({ project_id }) =>
+      runTool(async () => {
+        await client.deleteProject(project_id);
+        return {
+          deleted: true,
+          project_id,
+          message: `Project ${project_id} deleted.`,
+        };
+      }),
   );
 }
