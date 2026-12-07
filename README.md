@@ -1,10 +1,10 @@
 # Cherry Servers MCP Server
 
-> **Status: Alpha (`v0.1.0`) — Unofficial Implementation**
+> **Status: Beta (`v0.2.0`) — Unofficial Implementation**
 >
 > This is an **unofficial, community-maintained** [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) server for the [Cherry Servers](https://www.cherryservers.com/) API and is not affiliated with or endorsed by Cherry Servers.
 >
-> It is currently in **alpha**: read-only tools have been verified against the live Cherry Servers v1 API, while mutating/destructive operations (`create-*`, `update-*`, `delete-*`, `server-action`) have been verified against API documentation and automated mock tests. Tool schemas and behavior may evolve before `1.0.0`.
+> It is currently in **beta**: all 24 core tools (read, write, and destructive) have been verified live against the Cherry Servers v1 API and covered by automated unit and transport tests. Additional resource coverage and minor schema refinements may occur before `1.0.0`.
 
 A production-structured MCP server for the [Cherry Servers](https://www.cherryservers.com/) bare-metal and cloud infrastructure API (`https://api.cherryservers.com/v1`), inspired by [`runpod/runpod-mcp`](https://github.com/runpod/runpod-mcp).
 
