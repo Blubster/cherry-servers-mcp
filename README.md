@@ -184,7 +184,7 @@ Summary of what has been verified for **`v0.2.0`** via automated tests (`npm tes
 | **IP Addresses** (`list-ips`, `get-ip`, `create-ip`, `update-ip`, `delete-ip`) | ✅ | ✅ | Full floating IP create → get → list (`type: "floating-ip"`) → update tags → delete lifecycle verified live |
 | **REST Client** (auth, 4 req/s rate limit, `429` retry, `POST` non-retry, token redaction) | ✅ | 🟡 | Live auth & traffic verified; retry/rate-limit/redaction edge cases verified in [tests/client.test.ts](tests/client.test.ts) |
 | **Stdio Transport** (`dist/stdio.js`) | ✅ | ✅ | Smoke-tested via `StdioClientTransport` and verified live via Antigravity MCP client |
-| **Streamable HTTP Transport** (`dist/http.js`) | ✅ | ❌ | Localhost integration (`/health`, `401`/`404`/`405`, per-request Bearer auth) verified in [tests/http.test.ts](tests/http.test.ts); not yet deployed against live Cherry Servers traffic |
+| **Streamable HTTP Transport** (`dist/http.js`) | ✅ | ✅ | Verified `/health`, `401`/`404`/`405`, and per-request Bearer auth in [tests/http.test.ts](tests/http.test.ts), plus live API calls via Antigravity MCP client |
 
 ---
 
