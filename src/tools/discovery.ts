@@ -98,7 +98,9 @@ export function registerDiscoveryTools(server: McpServer, client: CherryClient):
       offset,
     }) =>
       runTool(async () => {
-        const plans = await client.listPlans(team_id, { fields, type });
+        // Cherry Servers expects `type[]` (an iterable) as a query param and rejects scalar `type=...`;
+        // filter `type` client-side alongside `region`, `category`, and stock filters.
+        const plans = await client.listPlans(team_id, { fields });
 
         const regionLower = region?.toLowerCase();
         const typeLower = type?.toLowerCase();
