@@ -119,6 +119,14 @@ export interface CherrySshKey {
   [key: string]: unknown;
 }
 
+export interface CherryServerRef {
+  id?: number;
+  hostname?: string;
+  name?: string;
+  state?: string;
+  href?: string;
+}
+
 export interface CherryIpAddress {
   id: string;
   address: string;
@@ -127,9 +135,9 @@ export interface CherryIpAddress {
   gateway?: string;
   type?: string;
   region?: CherryRegion;
-  routed_to?: { id?: string; address?: string; href?: string } | null;
-  assigned_to?: { id?: number; hostname?: string; href?: string } | null;
-  targeted_to?: { id?: number; hostname?: string; href?: string } | null;
+  routed_to?: CherryIpAddress | { id?: string; address?: string; href?: string } | null;
+  assigned_to?: CherryServerRef | Record<string, unknown> | null;
+  targeted_to?: CherryServerRef | Record<string, unknown> | null;
   ptr_record?: string;
   a_record?: string;
   aaaa_record?: string;
@@ -143,6 +151,15 @@ export interface CherryServer {
   name?: string;
   hostname?: string;
   href?: string;
+  username?: string;
+  password?: string;
+  bmc?: {
+    ip?: string;
+    user?: string;
+    username?: string;
+    password?: string;
+    [key: string]: unknown;
+  };
   image?: string;
   spot_instance?: boolean;
   bgp?: {

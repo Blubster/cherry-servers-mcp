@@ -1,6 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import type { CherryClient } from "../client.js";
+import type { CherryServer } from "../types.js";
 import {
   CREATE_ANNOTATIONS,
   DESTRUCTIVE_ANNOTATIONS,
@@ -10,6 +11,7 @@ import {
   READ_ONLY_ANNOTATIONS,
   resourceIdSchema,
   runTool,
+  shapeServerResponse,
   UPDATE_ANNOTATIONS,
 } from "./helpers.js";
 
@@ -56,21 +58,23 @@ export function registerServerTools(server: McpServer, client: CherryClient): vo
         const stateLower = state?.toLowerCase();
         const searchLower = search?.toLowerCase();
 
-        const filtered = servers.filter((srv) => {
-          if (stateLower && srv.state?.toLowerCase() !== stateLower) {
-            return false;
-          }
-          if (searchLower) {
-            const haystack = [srv.hostname, srv.name, String(srv.id)]
-              .filter(Boolean)
-              .join(" ")
-              .toLowerCase();
-            if (!haystack.includes(searchLower)) {
+        const filtered = servers
+          .filter((srv) => {
+            if (stateLower && srv.state?.toLowerCase() !== stateLower) {
               return false;
             }
-          }
-          return true;
-        });
+            if (searchLower) {
+              const haystack = [srv.hostname, srv.name, String(srv.id)]
+                .filter(Boolean)
+                .join(" ")
+                .toLowerCase();
+              if (!haystack.includes(searchLower)) {
+                return false;
+              }
+            }
+            return true;
+          })
+          .map((srv) => shapeServerResponse(srv));
 
         return paginateItems(filtered, { limit, offset });
       }),
@@ -81,14 +85,25 @@ export function registerServerTools(server: McpServer, client: CherryClient): vo
     {
       title: "Get Server",
       description:
-        "Get full details of a specific Cherry Servers server by ID, including current state, IP addresses, plan, region, and tags. Use this to poll provisioning status after create-server.",
+        "Get full details of a specific Cherry Servers server by ID, including current state, IP addresses, plan, region, and tags. Plaintext root and bare-metal BMC passwords are redacted by default (set include_password=true to reveal). Use this to poll provisioning status after create-server.",
       inputSchema: {
         server_id: resourceIdSchema.describe("Numeric server ID."),
+        include_password: z
+          .boolean()
+          .optional()
+          .describe(
+            "Set true to include plaintext root (`password`) and bare-metal BMC (`bmc.password`) passwords returned by the API. Defaults to false (redacted to '[REDACTED]').",
+          ),
         fields: fieldsParam,
       },
       annotations: READ_ONLY_ANNOTATIONS,
     },
-    async ({ server_id, fields }) => runTool(() => client.getServer(server_id, { fields })),
+    async ({ server_id, include_password, fields }) =>
+      runTool(async () =>
+        shapeServerResponse(await client.getServer(server_id, { fields }), {
+          includePassword: include_password,
+        }),
+      ),
   );
 
   server.registerTool(
@@ -167,7 +182,7 @@ export function registerServerTools(server: McpServer, client: CherryClient): vo
         return {
           message:
             "Server provisioning initiated. Bare-metal deployment is asynchronous; call get-server with this ID to monitor when state becomes 'active'.",
-          server: created,
+          server: shapeServerResponse(created),
         };
       }),
   );
@@ -190,7 +205,8 @@ export function registerServerTools(server: McpServer, client: CherryClient): vo
       },
       annotations: UPDATE_ANNOTATIONS,
     },
-    async ({ server_id, ...body }) => runTool(() => client.updateServer(server_id, body)),
+    async ({ server_id, ...body }) =>
+      runTool(async () => shapeServerResponse(await client.updateServer(server_id, body))),
   );
 
   server.registerTool(
@@ -275,6 +291,9 @@ export function registerServerTools(server: McpServer, client: CherryClient): vo
           throw new Error("The 'image' parameter is required when type is 'rebuild'.");
         }
         const response = await client.serverAction(server_id, body);
+        if (response && typeof response === "object" && !Array.isArray(response)) {
+          return shapeServerResponse(response as CherryServer);
+        }
         return (
           response ?? {
             ok: true,

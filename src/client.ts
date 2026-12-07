@@ -142,6 +142,24 @@ export class CherryClient {
     return text.split(this.apiToken).join("[REDACTED]");
   }
 
+  private sanitizeValue(value: unknown, depth = 0): unknown {
+    if (!this.apiToken || depth > 8) return value;
+    if (typeof value === "string") {
+      return this.sanitize(value);
+    }
+    if (Array.isArray(value)) {
+      return value.map((item) => this.sanitizeValue(item, depth + 1));
+    }
+    if (value && typeof value === "object") {
+      const sanitized: Record<string, unknown> = {};
+      for (const [key, val] of Object.entries(value as Record<string, unknown>)) {
+        sanitized[this.sanitize(key)] = this.sanitizeValue(val, depth + 1);
+      }
+      return sanitized;
+    }
+    return value;
+  }
+
   private buildUrl(path: string, query?: QueryParams): string {
     const normalizedPath = path.startsWith("/") ? path : `/${path}`;
     const url = new URL(`${this.baseUrl}${normalizedPath}`);
@@ -243,7 +261,11 @@ export class CherryClient {
           response.status,
           response.statusText,
         );
-        throw new CherryApiError(this.sanitize(extractedMessage), response.status, parsed);
+        throw new CherryApiError(
+          this.sanitize(extractedMessage),
+          response.status,
+          this.sanitizeValue(parsed),
+        );
       }
 
       return parsed as T;

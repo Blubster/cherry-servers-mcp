@@ -116,11 +116,17 @@ describe("CherryClient", () => {
     expect(sleepMock).not.toHaveBeenCalled();
   });
 
-  it("redacts API token from error messages", async () => {
+  it("redacts API token from error messages and details", async () => {
     const secret = "cherry_live_supersecret999";
-    const fetchMock = vi
-      .fn<typeof fetch>()
-      .mockResolvedValueOnce(jsonResponse({ message: `Invalid token ${secret}` }, 401));
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValueOnce(
+      jsonResponse(
+        {
+          message: `Invalid token ${secret}`,
+          errors: [{ detail: `Rejected header Bearer ${secret}` }],
+        },
+        401,
+      ),
+    );
 
     const client = new CherryClient({
       apiToken: secret,
@@ -133,8 +139,12 @@ describe("CherryClient", () => {
       expect.fail("Expected listTeams to throw");
     } catch (err) {
       expect(err).toBeInstanceOf(CherryApiError);
-      expect((err as CherryApiError).message).not.toContain(secret);
-      expect((err as CherryApiError).message).toContain("[REDACTED]");
+      const apiErr = err as CherryApiError;
+      expect(apiErr.message).not.toContain(secret);
+      expect(apiErr.message).toContain("[REDACTED]");
+      const serializedDetails = JSON.stringify(apiErr.details);
+      expect(serializedDetails).not.toContain(secret);
+      expect(serializedDetails).toContain("[REDACTED]");
     }
   });
 

@@ -10,6 +10,7 @@ import {
   READ_ONLY_ANNOTATIONS,
   resourceIdSchema,
   runTool,
+  shapeIpAddressResponse,
   UPDATE_ANNOTATIONS,
 } from "./helpers.js";
 
@@ -37,9 +38,9 @@ export function registerIpTools(server: McpServer, client: CherryClient): void {
       runTool(async () => {
         const ips = await client.listIps(project_id, { fields, type });
         const typeLower = type?.toLowerCase();
-        const filtered = typeLower
-          ? ips.filter((ip) => ip.type?.toLowerCase() === typeLower)
-          : ips;
+        const filtered = (
+          typeLower ? ips.filter((ip) => ip.type?.toLowerCase() === typeLower) : ips
+        ).map((ip) => shapeIpAddressResponse(ip));
         return paginateItems(filtered, { limit, offset });
       }),
   );
@@ -56,7 +57,8 @@ export function registerIpTools(server: McpServer, client: CherryClient): void {
       },
       annotations: READ_ONLY_ANNOTATIONS,
     },
-    async ({ ip_id, fields }) => runTool(() => client.getIp(ip_id, { fields })),
+    async ({ ip_id, fields }) =>
+      runTool(async () => shapeIpAddressResponse(await client.getIp(ip_id, { fields }))),
   );
 
   server.registerTool(
@@ -99,7 +101,8 @@ export function registerIpTools(server: McpServer, client: CherryClient): void {
       },
       annotations: CREATE_ANNOTATIONS,
     },
-    async ({ project_id, ...body }) => runTool(() => client.createIp(project_id, body)),
+    async ({ project_id, ...body }) =>
+      runTool(async () => shapeIpAddressResponse(await client.createIp(project_id, body))),
   );
 
   server.registerTool(
@@ -137,7 +140,8 @@ export function registerIpTools(server: McpServer, client: CherryClient): void {
       },
       annotations: UPDATE_ANNOTATIONS,
     },
-    async ({ ip_id, ...body }) => runTool(() => client.updateIp(ip_id, body)),
+    async ({ ip_id, ...body }) =>
+      runTool(async () => shapeIpAddressResponse(await client.updateIp(ip_id, body))),
   );
 
   server.registerTool(
