@@ -1,0 +1,84 @@
+name: Conventional Commits
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  pr-title:
+    name: Conventional PR Title
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate PR title
+        uses: amannn/action-semantic-pull-request@v5
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          types: |
+            feat
+            fix
+            docs
+            style
+            refactor
+            perf
+            test
+            build
+            ci
+            chore
+            revert
+
+  commit-messages:
+    name: Conventional Commit Messages
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Validate PR commit messages
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          node --input-type=module -e '
+            import { execFileSync } from "node:child_process";
+
+            const base = process.env.BASE_SHA;
+            const head = process.env.HEAD_SHA;
+            const output = execFileSync(
+              "git",
+              ["log", "--no-merges", "--format=%H%x09%s", `${base}..${head}`],
+              { encoding: "utf8" },
+            ).trim();
+
+            if (!output) {
+              console.log("No non-merge commits to check.");
+              process.exit(0);
+            }
+
+            const pattern = /^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-z0-9._/-]+\))?!?: \S/;
+            const failures = [];
+
+            for (const line of output.split("\n")) {
+              const [sha, ...rest] = line.split("\t");
+              const subject = rest.join("\t");
+              if (!pattern.test(subject)) {
+                failures.push(`${sha.slice(0, 7)}  ${subject}`);
+              } else {
+                console.log(`OK   ${sha.slice(0, 7)}  ${subject}`);
+              }
+            }
+
+            if (failures.length > 0) {
+              console.error("\nNon-conventional commit messages found:");
+              for (const f of failures) console.error(`FAIL ${f}`);
+              console.error("\nExpected format: <type>(<optional-scope>): <description>");
+              console.error("Allowed types: feat, fix, docs, style, refactor, perf, test, build, ci, chore, revert");
+              process.exit(1);
+            }
+          '
