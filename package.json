@@ -1,7 +1,7 @@
 {
   "name": "cherry-servers-mcp",
   "version": "0.1.0",
-  "description": "Production-grade Model Context Protocol (MCP) server for the Cherry Servers bare-metal and cloud infrastructure API.",
+  "description": "Unofficial Model Context Protocol (MCP) server for the Cherry Servers bare-metal and cloud infrastructure API.",
   "license": "Apache-2.0",
   "type": "module",
   "main": "dist/index.js",

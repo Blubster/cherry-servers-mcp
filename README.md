@@ -1,6 +1,12 @@
 # Cherry Servers MCP Server
 
-A production-grade [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) server for the [Cherry Servers](https://www.cherryservers.com/) bare-metal and cloud infrastructure API (`https://api.cherryservers.com/v1`), inspired by [`runpod/runpod-mcp`](https://github.com/runpod/runpod-mcp).
+> **Status: Alpha (`v0.1.0`) — Unofficial Implementation**
+>
+> This is an **unofficial, community-maintained** [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) server for the [Cherry Servers](https://www.cherryservers.com/) API and is not affiliated with or endorsed by Cherry Servers.
+>
+> It is currently in **alpha**: read-only tools have been verified against the live Cherry Servers v1 API, while mutating/destructive operations (`create-*`, `update-*`, `delete-*`, `server-action`) have been verified against API documentation and automated mock tests. Tool schemas and behavior may evolve before `1.0.0`.
+
+A production-structured MCP server for the [Cherry Servers](https://www.cherryservers.com/) bare-metal and cloud infrastructure API (`https://api.cherryservers.com/v1`), inspired by [`runpod/runpod-mcp`](https://github.com/runpod/runpod-mcp).
 
 Connect AI coding assistants and agents—such as **Antigravity**, **Claude Code**, **Claude Desktop**, **Cursor**, and **Windsurf**—directly to your Cherry Servers infrastructure to inspect teams, projects, regional hardware availability, manage servers, SSH keys, and IP addresses.
 
